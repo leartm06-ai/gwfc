@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Quiz</title>
+
+<style>
+:root{
+    --bg:#0a0f1f;
+    --card:#131b35;
+    --primary:#6c63ff;
+    --secondary:#00d4ff;
+    --text:#ffffff;
+    --success:#00ff99;
+    --danger:#ff4d6d;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:
+        radial-gradient(circle at top left,#6c63ff33,transparent 40%),
+        radial-gradient(circle at bottom right,#00d4ff22,transparent 40%),
+        var(--bg);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+    color:white;
+}
+
+.container{
+    width:900px;
+    max-width:100%;
+    background:rgba(19,27,53,.8);
+    backdrop-filter:blur(15px);
+    border-radius:25px;
+    padding:30px;
+    box-shadow:0 0 40px rgba(108,99,255,.3);
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+h1{
+    font-size:2rem;
+    background:linear-gradient(90deg,#6c63ff,#00d4ff);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+.timer{
+    font-size:18px;
+    font-weight:bold;
+    color:#00d4ff;
+}
+
+.timer-box{
+    width:100%;
+    height:12px;
+    background:rgba(255,255,255,0.1);
+    border-radius:20px;
+    overflow:hidden;
+    margin-bottom:20px;
+}
+
+.timer-bar{
+    width:100%;
+    height:100%;
+    background:linear-gradient(90deg,#00ff99,#00d4ff);
+    transition:1s linear;
+}
+
+.progress{
+    height:10px;
+    background:rgba(255,255,255,0.1);
+    border-radius:20px;
+    overflow:hidden;
+    margin-bottom:20px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#6c63ff,#00d4ff);
+    transition:.3s;
+}
+
+.question{
+    margin-bottom:20px;
+    padding:20px;
+    border-radius:15px;
+    background:rgba(255,255,255,0.05);
+    transition:.3s;
+}
+
+.question:hover{
+    transform:translateY(-3px);
+}
+
+/* Stilimi i ri për titullin dhe imazhin e pyetjes */
+.question-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.quiz-img {
+    width: 45px;
+    height: 45px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 5px;
+}
+
+label{
+    display:block;
+    padding:12px;
+    margin:8px 0;
+    cursor:pointer;
+    border-radius:10px;
+    background: rgba(255,255,255,0.02);
+    transition: 0.2s;
+}
+
+label:hover{
+    background:rgba(108,99,255,0.2);
+}
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:15px;
+    border:none;
+    border-radius:12px;
+    background:linear-gradient(90deg,#6c63ff,#00d4ff);
+    color:white;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:.3s;
+}
+
+button:hover{
+    transform:scale(1.02);
+}
+
+#result{
+    margin-top:20px;
+    text-align:center;
+    font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>MA QUIZ CHALLENGE</h1>
+        <div class="timer">⏳ <span id="time">90</span>s</div>
+    </div>
+
+    <div class="timer-box">
+        <div class="timer-bar" id="timerBar"></div>
+    </div>
+
+    <div class="progress">
+        <div class="progress-bar" id="bar"></div>
+    </div>
+
+    <form id="quizForm">
+        <div id="quiz"></div>
+
+        <button type="button" onclick="submitQuiz()">
+            Submit Quiz
+        </button>
+    </form>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+// QUESTIONS WITH IMAGES
+const questions = [
+{
+q:"What does DOM stand for?",
+a:["Document Object Model","Data Object Model","Digital Ordinance Model"],
+c:0,
+img:"https://img.icons8.com/external-flatart-icons-flat-flatarticons/64/external-dom-web-development-flatart-icons-flat-flatarticons.png"
+},
+{
+q:"Which company created React?",
+a:["Google","Facebook","Microsoft"],
+c:1,
+img:"https://img.icons8.com/external-tal-revivo-color-tal-revivo/48/external-react-a-javascript-library-for-building-user-interfaces-logo-color-tal-revivo.png"
+},
+{
+q:"What is CSS used for?",
+a:["Structure","Styling","Database"],
+c:1,
+img:"https://img.icons8.com/color/48/css3.png"
+},
+{
+q:"Which is correct JS equality check?",
+a:["==","===","="],
+c:1,
+img:"https://img.icons8.com/color/48/javascript--v1.png"
+},
+{
+q:"What is API?",
+a:["Application Programming Interface","Advanced Program Input","App Process Integration"],
+c:0,
+img:"https://img.icons8.com/clouds/100/api.png"
+},
+{
+q:"Which is a JS framework?",
+a:["Laravel","Django","React"],
+c:2,
+img:"https://img.icons8.com/fluency/48/framework.png"
+},
+{
+q:"HTTP status 404 means?",
+a:["Success","Not Found","Server Error"],
+c:1,
+img:"https://img.icons8.com/color/48/error-cloud.png"
+},
+{
+q:"Which is frontend language?",
+a:["Python","HTML","MySQL"],
+c:1,
+img:"https://img.icons8.com/color/48/html-5--v1.png"
+},
+{
+q:"Flexbox is used for?",
+a:["Layout","Database","Security"],
+c:0,
+img:"https://img.icons8.com/external-outline-juicy-fish/60/external-layout-web-development-outline-juicy-fish.png"
+},
+{
+q:"JS runs in?",
+a:["Browser","Database","Compiler"],
+c:0,
+img:"https://img.icons8.com/fluency/48/chrome.png"
+}
+];
+
+// RANDOMIZE QUESTIONS
+questions.sort(() => Math.random() - 0.5);
+
+const quiz = document.getElementById("quiz");
+
+// LOAD QUESTIONS WITH IMAGES IN THE HEADER
+questions.forEach((q,i)=>{
+
+quiz.innerHTML += `
+<div class="question">
+    <div class="question-header">
+        <img src="${q.img}" alt="quiz-icon" class="quiz-img">
+        <p><strong>${i+1}. ${q.q}</strong></p>
+    </div>
+
+    ${q.a.map((opt,j)=>
+    `
+    <label>
+        <input type="radio" name="q${i}" value="${j}">
+        ${opt}
+    </label>
+    `
+    ).join("")}
+
+</div>
+`;
+
+});
+
+// TIMER
+let currentTime = 90;
+const totalTime = 90;
+
+let timer = setInterval(() => {
+
+    currentTime--;
+
+    document.getElementById("time").innerText = currentTime;
+
+    let percent = (currentTime / totalTime) * 100;
+
+    const timerBar = document.getElementById("timerBar");
+
+    timerBar.style.width = percent + "%";
+
+    if(currentTime <= 30){
+        timerBar.style.background = "#ffb703";
+    }
+
+    if(currentTime <= 10){
+        timerBar.style.background = "#ff4d6d";
+    }
+
+    if(currentTime <= 0){
+        clearInterval(timer);
+        submitQuiz();
+    }
+
+},1000);
+
+// SUBMIT QUIZ
+function submitQuiz(){
+
+    clearInterval(timer);
+
+    let score = 0;
+
+    questions.forEach((q,i)=>{
+
+        const selected =
+        document.querySelector(`input[name="q${i}"]:checked`);
+
+        if(selected && parseInt(selected.value) === q.c){
+            score++;
+        }
+
+    });
+
+    const xp = score * 10;
+    const level = Math.floor(xp / 20);
+
+    let msg = "";
+
+    if(score >= 8){
+        msg = "🏆 Elite Developer";
+    }
+    else if(score >= 5){
+        msg = "🔥 Good Job";
+    }
+    else{
+        msg = "📚 Keep Learning";
+    }
+
+    document.getElementById("result").innerHTML = `
+        <h2>${msg}</h2>
+        <br>
+        <p><strong>Score:</strong> ${score}/${questions.length}</p>
+        <p><strong>XP:</strong> ${xp}</p>
+        <p><strong>Level:</strong> ${level}</p>
+    `;
+
+    updateLeaderboard(score);
+}
+
+// LEADERBOARD
+function updateLeaderboard(score){
+
+    let board =
+    JSON.parse(localStorage.getItem("ma_leaderboard")) || [];
+
+    board.push(score);
+
+    board.sort((a,b)=>b-a);
+
+    board = board.slice(0,5);
+
+    localStorage.setItem(
+        "ma_leaderboard",
+        JSON.stringify(board)
+    );
+}
+
+// ANSWER PROGRESS BAR
+setInterval(()=>{
+
+    let answered =
+    document.querySelectorAll("input:checked").length;
+
+    let percent =
+    (answered / questions.length) * 100;
+
+    document.getElementById("bar").style.width =
+    percent + "%";
+
+},300);
+
+</script>
+
+</body>
+</html>
